@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dental lab request builder</title>
+<meta name="claude:search" content="A dental lab prescription builder. Pick a product or service such as a crown, bridge, denture or night guard, tap teeth on a two-row tooth chart, and copy the finished lab slip text. Also a lab Rx or work order form.">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#edf1f0;--card:#fff;--ink:#17302f;--mute:#56706e;--line:#c5d3d1;--teal:#0f6e6b;--wax:#b33f59;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1e1e;--card:#172b2b;--ink:#e4efec;--mute:#9db5b2;--line:#31494a;--teal:#55c4b8;--wax:#f08ba0;--on:#0f1e1e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1e1e;--card:#172b2b;--ink:#e4efec;--mute:#9db5b2;--line:#31494a;--teal:#55c4b8;--wax:#f08ba0;--on:#0f1e1e}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:20px 16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:840px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}aside{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px)}}
+h1{font-size:1.7rem;margin:0 0 12px}
+h2{font-size:1.1rem;margin:24px 0 8px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+label{display:block;font-size:.88rem;color:var(--mute)}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px}
+.grid input,.grid select,label>textarea{width:100%;margin-top:2px}
+:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
+#type,#step{width:100%;font-size:1.25rem;font-weight:700;border:2px solid var(--teal)}
+#stepBox{margin-top:12px}
+.q{margin:0 0 8px;color:var(--mute);font-size:.88rem}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills button{cursor:pointer;padding:8px 12px}
+#cats{gap:4px;padding:5px;background:var(--ink);border-radius:12px}
+#cats button{flex:1 1 auto;border:0;background:transparent;color:var(--bg);font-weight:700;font-size:1.05rem;padding:11px 10px;border-radius:8px}
+#cats button[aria-pressed=true]{background:var(--card);color:var(--ink)}
+#items{margin-top:12px}
+#items button{border-radius:999px;font-size:.92rem}
+#items button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--on);font-weight:700}
+#chart{position:relative;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:12px 3px}
+#chart::before{content:"";position:absolute;left:50%;top:-5px;bottom:-5px;border-left:1px dashed var(--mute)}
+#chart button{min-width:0;height:42px;padding:0;border-radius:7px;cursor:pointer;font-size:clamp(11px,2.9vw,14px);box-shadow:0 1px 3px #0000001f;transition:background-color .12s,border-color .12s}
+#chart button:hover{border-color:var(--teal)}
+#chart button.s1{background:var(--teal);border-color:var(--teal);color:var(--on);font-weight:700}
+#chart button.s2{background:#7b4bb7;border-color:#7b4bb7;color:#fff;font-weight:700}
+#hint{text-align:center;font-size:.85rem;color:var(--mute);margin:8px 0 0}
+.head{display:flex;justify-content:space-between;align-items:center;margin:24px 0 10px}
+.head h2{margin:0}
+.grid .cb{align-self:end;color:var(--ink);padding:8px 0}
+.grid .cb input{width:auto;margin:0 8px 0 0}
+#clearTeeth{font-size:.85rem;padding:4px 10px;cursor:pointer}
+.checks{display:flex;flex-wrap:wrap;gap:6px 16px}
+.checks label{color:var(--ink);font-size:.95rem}
+#out{width:100%;height:min(62vh,560px);resize:vertical;font-size:.95rem;border-top:6px solid var(--teal)}
+.act{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.act button{cursor:pointer}
+#copy{background:var(--teal);color:var(--on);border-color:var(--teal);font-weight:700;flex:1}
+#miss{color:var(--wax);font-size:.9rem;margin:8px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section>
+<h1>Lab request builder</h1>
+<p class="q">What should the lab make or do?</p>
+<div id="cats" class="pills" role="group" aria-label="Category"></div>
+<div id="items" class="pills" role="group" aria-label="Item"></div>
+<select id="type" hidden></select>
+<div id="stepBox" hidden><label for="step">Which step of the process?</label><select id="step"></select></div>
+
+<div id="teethBox">
+<div class="head"><h2>Teeth</h2><button type="button" id="clearTeeth">Deselect all</button></div>
+<div id="chart"></div><p id="hint"></p>
+</div>
+
+<h2>Details</h2>
+<div class="grid" id="fields"></div>
+
+<h2>Sent with the case</h2>
+<div class="checks" id="encl"></div>
+<p><label>Notes for the lab<textarea id="notes" rows="3"></textarea></label></p>
+
+<h2>Case and office</h2>
+<div class="grid">
+<label>Patient ID or initials<input id="patient"></label>
+<label>Due date<input id="due" type="date"></label>
+<label>Dentist<input id="dentist" data-keep></label>
+<label>License number<input id="license" data-keep></label>
+<label>Practice<input id="practice" data-keep></label>
+<label>Phone or email<input id="contact" data-keep></label>
+</div>
+</section>
+
+<aside>
+<textarea id="out" readonly aria-label="Lab request text"></textarea>
+<div class="act"><button id="copy">Copy text</button><button id="reset">Start new case</button></div>
+<p id="miss" aria-live="polite"></p>
+</aside>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const arch='Arch:Upper|Lower|Both', shade='Shade=', stage=s=>'Stage requested:'+s;
+const margin='Margin design:Chamfer|Shoulder|Feather edge|As prepared/scanned';
+const occ='Occlusal contact:Normal contact|Light contact|Out of occlusion';
+const clear='If clearance is insufficient:Call me first|Make a reduction coping|Adjust opposing and mark it';
+const crownMat='Material:Monolithic zirconia|Layered zirconia|Lithium disilicate (e.max)|High noble PFM|Base metal PFM|Full cast gold';
+const fin=stage('Finish|Try-in first');
+const DS=['Custom tray','Wax rims','Wax try-in','Reset and new try-in','Process for delivery'];
+const PS=['Custom tray','Framework try-in',...DS.slice(1)];
+const STEPS={'Complete denture':DS,'Immediate denture':DS,'Partial denture':PS,'Immediate partial denture':PS};
+const VERB={'Custom tray':'fabricate a custom tray for ','Wax rims':'fabricate wax rims for ','Framework try-in':'fabricate the framework for ','Wax try-in':'set up a wax try-in for ','Reset and new try-in':'reset the teeth and return a new wax try-in for ','Process for delivery':'process and finish '};
+// name: [needs teeth, ...fields]  "Label:a|b" = menu, "Label=" = shade, "Label" = free text
+const acrylic='Acrylic shade:#11 COE Light Fibered+|#20 COE-LOR Mild|#21 COE-LOR Moderate|#22 COE-LOR Heavy|#34 Light|#35 Light Reddish Pink|#36 Original';
+const P={
+'Crown':[1,crownMat,shade,occ,clear],
+'Bridge':[1,crownMat,shade,'Pontic design:Modified ridge lap|Ovate|Sanitary|Conical',occ,clear],
+'Implant crown':[1,crownMat,'Retention:Screw-retained|Cement-retained','Abutment:Ti-base|Custom','Abutment part','Implant:Straumann|Nobel Biocare|Other','Implant name or part number','Shade:A1|A2|A3|A3.5|A4|B1|B2|B3|B4|C1|C2|C3|C4|D2|D3|D4'],
+'Veneers':[1,'Material:Lithium disilicate (e.max)|Feldspathic porcelain|Zirconia|Composite',shade,'Incisal design:Butt joint|Incisal wrap|Window'],
+'Inlay / onlay':[1,'Restoration:Inlay|Onlay|Overlay','Surfaces (e.g. MOD)','Material:Lithium disilicate (e.max)|Zirconia|Gold|Composite',shade,occ],
+'Complete denture':[0,arch,'Tooth shade=','Tooth mold',acrylic],
+'Partial denture':[0,arch,'Framework:Cast cobalt-chrome|Flexible nylon|Acrylic','Teeth to replace','Clasp design and teeth','Tooth shade=',acrylic],
+'Immediate denture':[0,arch,'Teeth to be extracted','Tooth shade=',acrylic],
+'Immediate partial denture':[0,arch,'Framework:Cast cobalt-chrome|Flexible nylon|Acrylic','Teeth to be extracted','Clasp design and teeth','Tooth shade=',acrylic],
+'Denture repair or reline':[0,arch,'Service:Hard reline|Soft reline|Rebase|Repair fracture|Add tooth|Add clasp'],
+'Night guard / splint':[0,arch,'Material:Hard acrylic|Soft|Dual laminate (hard/soft)','Occlusal design:Flat plane|With anterior guidance|Anterior deprogrammer','Thickness:2 mm|3 mm','Occlusion:Provide even centric occlusion and canine guidance|Other','Other occlusion'],
+'Retainer':[0,arch,'Retainer type:Clear (Essix)|Hawley|Fixed lingual wire'],
+'Sports mouthguard':[0,arch,'Thickness:3 mm|4 mm|5 mm','Color'],
+'Whitening trays':[0,arch,'Reservoirs:With reservoirs|Without reservoirs','Trim:Scalloped|Straight'],
+'Diagnostic wax-up':[1,'Deliverable:Wax-up with putty matrix|Printed model|Digital design only'],
+'Surgical guide':[1,'Implant system and size','Guide type:Pilot drill only|Fully guided','Support:Tooth|Tissue|Bone'],
+'Other (describe in notes)':[1,'Description',arch]
+};
+const E=['Digital scan','Impression','Opposing','Bite registration','Models','Photos','Shade photo','Implant parts'];
+let T={};
+for(const k in P)$('type').add(new Option(k));
+E.forEach(e=>$('encl').insertAdjacentHTML('beforeend',`<label><input type="checkbox" value="${e}"> ${e}</label>`));
+$('encl').insertAdjacentHTML('afterend','<datalist id="shades">'+'A1 A2 A3 A3.5 A4 B1 B2 B3 B4 C1 C2 C3 C4 D2 D3 D4 BL1 BL2 BL3 BL4'.split(' ').map(s=>`<option value="${s}">`).join('')+'</datalist>');
+for(let k=0;k<32;k++){
+  const n=k<16?k+1:48-k,el=document.createElement('button');
+  el.dataset.n=el.textContent=n;
+  el.onclick=()=>{const max=$('type').value==='Bridge'?2:1;T[n]=((T[n]||0)+1)%(max+1);draw()};
+  $('chart').append(el);
+}
+function build(){
+  const [teeth,...f]=P[$('type').value],st=STEPS[$('type').value];
+  $('stepBox').hidden=!st;
+  $('step').innerHTML='<option value="">Choose a step…</option>'+(st||[]).map(o=>`<option>${o}</option>`).join('');
+  $('teethBox').hidden=!teeth;
+  if($('type').value!=='Bridge')for(const n in T)if(T[n]>1)T[n]=1;
+  $('fields').innerHTML=f.map(s=>{
+    const [name,opts]=s.split(':'),isShade=name.endsWith('='),l=name.replace('=','');
+    return `<label>${l}`+(opts?`<select data-f="${l}"><option value="">Choose…</option>${opts.split('|').map(o=>`<option>${o}</option>`).join('')}</select>`:`<input data-f="${l}"${isShade?' list="shades"':''}>`)+'</label>';
+  }).join('');
+  if($('type').value.startsWith('Night'))$('fields').insertAdjacentHTML('beforeend','<label class="cb"><input type="checkbox" id="cr">Open bite registration?</label>');
+  const mat=$('fields').querySelector('[data-f="Material"]');
+  const after=(el,html)=>el&&el.parentNode.insertAdjacentHTML('afterend',html);
+  if(mat&&mat.innerHTML.includes('e.max'))after($('fields').querySelector('[data-f="Shade"]'),'<label hidden>Stump shade<input data-f="Stump shade" list="shades"></label>');
+  if(mat&&/gold/i.test(mat.innerHTML))after(mat,'<label hidden>Alloy shade<select data-f="Alloy shade"><option value="">Choose…</option>'+['Yellow non-precious','White non-precious','Yellow noble','White noble','Yellow high noble'].map(o=>`<option>${o}</option>`).join('')+'</select></label>');
+  if(mat&&mat.innerHTML.includes('PFM'))mat.parentNode.insertAdjacentHTML('afterend','<label hidden>PFM design<select data-f="PFM design"><option value="">Choose…</option><option>Full porcelain coverage</option><option>Facial/buccal porcelain coverage</option><option>Facial and occlusal porcelain with metal lingual</option></select></label><label hidden>Contact distance from metal–porcelain junction (mm)<input data-f="PFM gap" type="number" min="0" step="0.5" value="1"></label>');
+  draw();
+}
+function draw(){
+  const type=$('type').value,bridge=type==='Bridge';
+  $('hint').textContent=(bridge?'Tap once for abutment, twice for pontic.':'Tap to select.')+' Patient’s right is on your left.';
+  document.querySelectorAll('#chart button').forEach(b=>{const s=T[b.dataset.n]||0;b.className='s'+s;b.setAttribute('aria-pressed',!!s);b.setAttribute('aria-label','Tooth '+b.dataset.n+(bridge&&s?s>1?', pontic':', abutment':''))});
+  const and=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+', and '+a.at(-1);
+  const pick=s=>P[type][0]?Object.keys(T).filter(n=>T[n]===s).map(n=>'#'+n):[];
+  const date=d=>d.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const miss=[],f={},t=pick(1),p=pick(2),many=t.length>1;
+  const step=$('step').value,early=['Custom tray','Wax rims','Framework try-in'].includes(step);
+  if(STEPS[type]&&!step)miss.push('process step');
+  document.querySelectorAll('[data-f]').forEach(i=>{const k=i.dataset.f;f[k]=i.value.trim();if(!f[k]&&!(early&&k==='Tooth shade')&&/^(Material|Shade|Tooth shade|Arch|Service|Implant system.*|Teeth to .*|Retention|Abutment|Implant)$/.test(k)&&!type.startsWith('Other'))miss.push(k.toLowerCase())});
+  if(P[type][0]&&!type.startsWith('Other')){if(!t.length)miss.push(bridge?'abutment teeth':'teeth');if(bridge&&!p.length)miss.push('pontic teeth')}
+  if(!$('patient').value)miss.push('patient ID');
+  if(!$('due').value)miss.push('due date');
+  const low=k=>{const v=f[k]||'';return /^[A-Z][a-z]/.test(v)&&!v.startsWith('Hawley')?v[0].toLowerCase()+v.slice(1):v};
+  const vita=v=>/^[A-D][1-4](\.5)?$/i.test(v)?'VITA '+v.toUpperCase():v;
+  const words=(...a)=>a.filter(Boolean).join(' ');
+  const typed=k=>{const v=f[k]||'';return /^[\d#,\s]+$/.test(v)?and((v.match(/\d+/g)||[]).map(x=>'#'+x)):v};
+  const an=x=>(/^[aeiou]/i.test(x)?'an ':'a ')+x;
+  const side=low('Arch'),both=side==='both',sides=both?'upper and lower':side;
+  const item=(n,m=low('Material'))=>many?words(m,n+'s for',and(t)):an(words(t[0],m,n));
+  const app=(m,n)=>both?words(sides,m,n+'s'):an(words(side,m,n));
+  const make={
+    'Crown':()=>item('crown'),
+    'Implant crown':()=>{
+      const part=f['Abutment part'],id=f['Implant name or part number'],brand=f.Implant;
+      const abut=words(f.Abutment==='Custom'?'custom':f.Abutment,'abutment',part&&'('+part+')');
+      const imp=brand&&brand!=='Other'?words(an(brand+' implant'),id&&'('+id+')'):id?'the following implant: '+id:'an implant';
+      return words(item('implant restoration',words(low('Material'),low('Retention'))),'using',an(abut),'for',imp);
+    },
+    'Veneers':()=>item('veneer'),
+    'Inlay / onlay':()=>item(low('Restoration')||'inlay/onlay',words(low('Material'),f['Surfaces (e.g. MOD)'])),
+    'Bridge':()=>words(an(words(low('Material'),'bridge')),t.length&&'with abutment'+(many?'s ':' ')+and(t),p.length&&(t.length?'and':'with')+' pontic'+(p.length>1?'s ':' ')+and(p)),
+    'Complete denture':()=>app('','complete denture'),
+    'Partial denture':()=>words(app(low('Framework'),'partial denture'),f['Teeth to replace']&&'replacing '+typed('Teeth to replace')),
+    'Immediate partial denture':()=>app(low('Framework'),'immediate partial denture'),
+    'Immediate denture':()=>app('','immediate denture'),
+    'Night guard / splint':()=>app(low('Material'),'night guard'),
+    'Retainer':()=>app(low('Retainer type'),'retainer'),
+    'Sports mouthguard':()=>words(app(f.Thickness,'sports mouthguard'),f.Color&&'in '+f.Color.toLowerCase()),
+    'Whitening trays':()=>words(sides,'whitening trays'),
+    'Diagnostic wax-up':()=>words('a diagnostic wax-up',t.length&&'for '+and(t)),
+    'Surgical guide':()=>words(an(words(f['Guide type']&&(f['Guide type']==='Fully guided'?'fully guided':'pilot-drill'),'surgical guide')),t.length&&'for implant site'+(many?'s ':' ')+and(t))
+  };
+  const fix={'Hard reline':'perform a hard reline on','Soft reline':'perform a soft reline on','Rebase':'rebase','Repair fracture':'repair a fracture in','Add tooth':'add a tooth to','Add clasp':'add a clasp to'};
+  const mv=f.Material||'',isGold=/gold/i.test(mv),isEmax=mv.includes('e.max');
+  const show=(k,v)=>{const x=$('fields').querySelector('[data-f="'+k+'"]');if(x)x.parentNode.hidden=!v};
+  show('Shade',!isGold);show('Alloy shade',isGold);show('Stump shade',isEmax);
+  if(!isEmax)f['Stump shade']='';else if(!f['Stump shade'])miss.push('stump shade');
+  if(isGold){const m=miss.indexOf('shade');if(m>-1)miss.splice(m,1);f.Shade='';if(f['Alloy shade'])f.Material=mv==='Gold'?'':'Full cast';else miss.push('alloy shade')}
+  let req;
+  if(type==='Denture repair or reline')req='Please '+(fix[f.Service]||'repair or reline')+' the '+words(sides,both?'dentures':'denture');
+  else if(type.startsWith('Other'))req='Please provide '+words(f.Description||'the item described in my notes',t.length&&'for '+and(t),side&&'on the '+sides+' arch');
+  else req='Please '+(VERB[step]||'fabricate ')+make[type]();
+  const sh=f.Shade||f['Tooth shade'];
+  if(sh&&!early)req+=type==='Implant crown'?'. Shade '+vita(sh):(f['Tooth shade']?' with teeth':'')+' in shade '+vita(sh);
+  if(isGold&&f['Alloy shade'])req+=type==='Implant crown'?'. '+f['Alloy shade']+' alloy':' in '+low('Alloy shade')+' alloy';
+  if(step==='Process for delivery')req+=' for delivery';
+  const s=[req.replace(/\.$/,'')+'.'],say=(v,x)=>{if(v)s.push(x)};
+  const plural=both||(many&&/crown|Veneers|Inlay/i.test(type)),it=plural?'them':'it';
+  const stages={'Finish':'Please return '+it+' finished.','Try-in first':'Please return '+it+' for a try-in before finishing.','Framework try-in':'Please return the framework for a try-in before finishing.','Bisque try-in':'Please return '+it+' for a bisque try-in before finishing.','Wax try-in':'Please return '+it+' for a wax try-in before processing.','Custom tray':'Please start with a custom tray.','Bite rim':'Please start with a bite rim.','Process and finish':'Please process and finish '+it+'.'};
+  const bite={'Flat plane':'Use a flat plane design.','With anterior guidance':'Include anterior guidance.','Anterior deprogrammer':'Design it as an anterior deprogrammer.'};
+  const implant=f['Implant system and size'];
+  say(sh&&early,'The tooth shade is '+vita(sh||'')+'.');
+  say(step==='Framework try-in','Return the framework for a try-in.');
+  say(f['Teeth to be extracted'],'Teeth to be extracted: '+typed('Teeth to be extracted')+'.');
+  say(f['Stump shade'],'The stump shade is '+vita(f['Stump shade']||'')+'.');
+  say(implant,'The implant system is '+implant+'.');
+  
+  
+  const isPfm=(f.Material||'').includes('PFM'),design=isPfm?f['PFM design']:'',facial=(design||'').startsWith('Facial/buccal');
+  const pd=$('fields').querySelector('[data-f="PFM design"]');
+  if(pd){pd.parentNode.hidden=!isPfm;$('fields').querySelector('[data-f="PFM gap"]').parentNode.hidden=!facial;if(isPfm&&!design)miss.push('PFM design')}
+  say(design,'Use '+low('PFM design')+'.');
+  say(facial&&f['PFM gap'],'Keep the occlusal contact '+f['PFM gap']+' mm away from the metal–porcelain junction.');
+  
+  say(f['Pontic design'],'Use '+an(low('Pontic design')+' pontic design')+'.');
+  say(f['Incisal design'],'For the incisal edge, use '+an(low('Incisal design'))+'.');
+  say(f['Occlusal contact'],f['Occlusal contact']==='Out of occlusion'?'Keep '+it+' out of occlusion.':'Provide '+low('Occlusal contact').replace('contact','occlusal contact')+'.');
+  say(f['If clearance is insufficient'],'If clearance is insufficient, '+low('If clearance is insufficient').replace('adjust opposing','adjust the opposing tooth')+'.');
+  say(f['Tooth mold'],'The tooth mold is '+f['Tooth mold']+'.');
+  say(f['Acrylic shade'],'The acrylic shade is '+f['Acrylic shade']+'.');
+  say(f['Clasp design and teeth'],'Clasp design: '+f['Clasp design and teeth']+'.');
+  say(f['Occlusal design'],bite[f['Occlusal design']]);
+  const occl=f.Occlusion==='Other'?f['Other occlusion']:f.Occlusion;
+  show('Other occlusion',f.Occlusion==='Other');
+  say(occl,(occl||'').replace(/\.+$/,'')+'.');
+  say($('cr')&&$('cr').checked,'Bite registration recorded at proper open position in CR.');
+  say(type.startsWith('Night')&&f.Thickness,'The thickness should be '+f.Thickness+'.');
+  say(f.Reservoirs,'Make the trays '+low('Reservoirs')+'.');
+  say(f.Trim,'Use a '+low('Trim')+' trim.');
+  say(f.Deliverable,'Provide '+an(low('Deliverable'))+'.');
+  say(f.Support,'The guide should be '+low('Support')+'-supported.');
+  say(f['Stage requested'],stages[f['Stage requested']]);
+  say($('patient').value,'This case is for patient '+$('patient').value+'.');
+  say($('due').value,'I need it back by '+date(new Date($('due').value+'T00:00'))+'.');
+  const sent=[...document.querySelectorAll('#encl input:checked')].map(c=>c.value.toLowerCase());
+  say(sent.length,'I am sending the following with this case: '+and(sent)+'.');
+  const notes=$('notes').value.trim();
+  const sign=['dentist','license','practice','contact'].filter(id=>$(id).value).map(id=>(id==='license'?'License no. ':'')+$(id).value);
+  $('out').value=[s.join(' '),notes&&'Notes: '+notes,type==='Implant crown'?'Please give light centric occlusal contact and allow no excursive contact for '+(many?'these implant restorations':'this implant restoration')+'. Thanks!':'Feel free to contact me before proceeding if anything is unclear. Thank you.',['Date: '+date(new Date()),...sign,'Signature: ______________________'].join('\n')].filter(Boolean).join('\n\n');
+  $('miss').textContent=miss.length?'Still blank: '+miss.join(', '):'';
+  $('copy').textContent='Copy text';
+}
+$('type').onchange=build;
+$('clearTeeth').onclick=()=>{T={};draw()};
+document.addEventListener('input',e=>{
+  if(e.target.id==='type')return;
+  if(e.target.matches('[data-keep]'))try{localStorage.setItem(e.target.id,e.target.value)}catch(_){}
+  draw();
+});
+document.querySelectorAll('[data-keep]').forEach(i=>{try{i.value=localStorage.getItem(i.id)||''}catch(_){}});
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('out').value);$('copy').textContent='Copied'}
+  catch(_){$('out').select();$('copy').textContent=document.execCommand('copy')?'Copied':'Press Ctrl+C or ⌘C to copy'}
+};
+$('reset').onclick=()=>{T={};$('patient').value=$('due').value=$('notes').value='';document.querySelectorAll('#encl input').forEach(c=>c.checked=false);build()};
+const GROUPS={
+'Fixed':['Crown','Bridge','Implant crown','Veneers','Inlay / onlay'],
+'Removable':['Complete denture','Partial denture','Immediate denture','Immediate partial denture','Denture repair or reline'],
+'Appliances':['Night guard / splint','Retainer','Sports mouthguard','Whitening trays'],
+'Planning and other':['Diagnostic wax-up','Surgical guide','Other (describe in notes)']
+};
+let cat='Fixed';
+function menu(){
+  const row=(id,names,on,choose)=>$(id).replaceChildren(...names.map(n=>{
+    const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',n===on);
+    b.onclick=()=>{choose(n);[...$(id).children].find(x=>x.textContent===n).focus()};
+    return b;
+  }));
+  row('cats',Object.keys(GROUPS),cat,n=>{cat=n;menu()});
+  row('items',GROUPS[cat],$('type').value,n=>{if(n!==$('type').value){$('type').value=n;build()}menu()});
+}
+build();
+menu();
+</script>
+</body>
+</html>
